@@ -1,5 +1,5 @@
 {
-  "version": "20261231-142459",
+  "version": "20261231-142851",
   "files": {
     "layouts/nightglass.json": "5516e6142447521c299cadbb8b098eb6b27cb85f98d636f35f7939653a22c8c0",
     "layouts/nightglass.svg": "22ead3a4e0d2048ba538d70133607b696a6fc014373d8e4d420fedab0657cc5a",
@@ -108,7 +108,7 @@
     "mods/nightglass/strip.js": "dfa884c1f76632e8b4837c8f8f91ca400fb3a7c62e2bbdd510e72bb55dd01821",
     "mods/nightglass/tbplace.js": "563f7bfd203f46032a6528095a13f72456937603926dd2a5ebe20091b4899a6e",
     "mods/nightglass/terminal.svg": "ca3d66f7a0a2acaa3439b445bbd11aa86413eee09b4f3254b8fa57c9e8bb7371",
-    "mods/nightglass/updates.js": "ebe34c950be2929c00b9c85b5832f7cde95abe371fd65d09f4b40003f512f650",
+    "mods/nightglass/updates.js": "dc1250f03ef331165c0085a973978868314d4411a3033d7177de51f105403bdd",
     "mods/nightglass/wifi-off.svg": "99c230e1604dbe94638efb016a63857637586ed7584c828e04a639ebc6fd5b50",
     "mods/nightglass/win-close.svg": "cc0409457f609300ee4571920715aec8cfca1d9f32509e9b83179349b08f60ce",
     "mods/nightglass/win-max.svg": "2babebbf1e6ad0209522b8814af25cffa27e079257d3500a32e7476e02421524",

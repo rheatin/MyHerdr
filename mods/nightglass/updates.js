@@ -65,20 +65,11 @@ $ErrorActionPreference = 'Stop'
 $tmp = Join-Path $env:TEMP ('myherdr-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 try {
-  $tgz = Join-Path $tmp 'repo.tar.gz'
-  $url = 'https://github.com/rheatin/MyHerdr/archive/refs/heads/main.tar.gz'
-  $ok = $false
-  if (Get-Command curl.exe -ErrorAction SilentlyContinue) {
-    & curl.exe -fsSL -o $tgz $url
-    if ($LASTEXITCODE -eq 0) { $ok = $true }
-  }
-  if (-not $ok) {
-    Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $tgz
-  }
-  $tar = Get-Command tar.exe -ErrorAction SilentlyContinue
-  if ($tar) { & tar.exe -xzf $tgz -C $tmp } else { throw 'tar.exe not found' }
-  if ($LASTEXITCODE -ne 0) { throw 'extract failed' }
+  $zip = Join-Path $tmp 'repo.zip'
+  Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/rheatin/MyHerdr/archive/refs/heads/main.zip' -OutFile $zip
+  Expand-Archive -LiteralPath $zip -DestinationPath $tmp -Force
   $src = Join-Path $tmp 'MyHerdr-main'
+  if (-not (Test-Path $src)) { $src = Get-ChildItem $tmp -Directory | Select-Object -First 1 -ExpandProperty FullName }
   $dst = ${psQuote(home)}
   foreach ($root in @('layouts','themes','mods')) {
     $from = Join-Path $src $root
