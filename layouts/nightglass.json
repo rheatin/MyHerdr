@@ -1,0 +1,280 @@
+{
+  "id": "root",
+  "title": "Nightglass",
+  "options": {
+    "fade": {
+      "kind": "choice",
+      "label": "Fade other panes",
+      "description": "How much the panes you are not in dim.",
+      "default": "light",
+      "choices": [
+        {
+          "value": "off",
+          "label": "Off"
+        },
+        {
+          "value": "light",
+          "label": "Light"
+        },
+        {
+          "value": "strong",
+          "label": "Strong"
+        }
+      ],
+      "set": {
+        "off": {
+          "main": {
+            "content": {
+              "pane": {
+                "veil": 0
+              }
+            }
+          }
+        },
+        "light": {
+          "main": {
+            "content": {
+              "pane": {
+                "veil": 0.35
+              }
+            }
+          }
+        },
+        "strong": {
+          "main": {
+            "content": {
+              "pane": {
+                "veil": 0.5
+              }
+            }
+          }
+        }
+      }
+    },
+    "board": {
+      "kind": "switch",
+      "label": "Board",
+      "description": "The Board button in the sidebar and the board view.",
+      "default": true
+    },
+    "close_button": {
+      "kind": "switch",
+      "label": "Close button",
+      "description": "A close button at the top right on Linux desktops that draw none, such as Hyprland.",
+      "default": true
+    }
+  },
+  "toast": "nightglass-toast",
+  "type": "row",
+  "titlebar": "none",
+  "traffic_lights": [
+    20,
+    22
+  ],
+  "theme": {
+    "light": "nightglass-light",
+    "dark": "nightglass"
+  },
+  "background": "canvas",
+  "terminal_padding": [
+    8,
+    12
+  ],
+  "terminal_opacity": 0.82,
+  "preview": "layouts/nightglass.svg",
+  "children": [
+    {
+      "id": "wall",
+      "type": "row",
+      "padding": 8,
+      "gap": 8,
+      "background": "canvas",
+      "children": [
+        {
+          "id": "sidebar",
+          "type": "block",
+          "size": {
+            "px": 232
+          },
+          "min": 44,
+          "max": 400,
+          "window_drag": true,
+          "content": {
+            "mod": "nightglass",
+            "props": {
+              "role": "sidebar"
+            }
+          }
+        },
+        {
+          "id": "work",
+          "type": "column",
+          "gap": 8,
+          "resizable": false,
+          "children": [
+            {
+              "id": "titlebar",
+              "type": "block",
+              "size": {
+                "px": 36
+              },
+              "hidden": true,
+              "window_drag": true,
+              "content": {
+                "mod": "nightglass",
+                "props": {
+                  "role": "titlebar"
+                }
+              }
+            },
+            {
+              "id": "work-body",
+              "type": "row",
+              "gap": 8,
+              "children": [
+                {
+                  "id": "main-stack",
+                  "type": "stack",
+                  "active": "main",
+                  "children": [
+                    {
+                      "id": "main",
+                      "type": "block",
+                      "content": {
+                        "tab": "active",
+                        "pane": {
+                          "gap": 8,
+                          "radius": 16,
+                          "background": "surface",
+                          "lone": true,
+                          "veil": 0.3,
+                          "border": {
+                            "width": 1,
+                            "color": "border"
+                          },
+                          "focus": {
+                            "width": 1,
+                            "color": "muted"
+                          },
+                          "header": {
+                            "content": {
+                              "mod": "nightglass",
+                              "props": {
+                                "role": "pane"
+                              }
+                            },
+                            "height": 30,
+                            "position": "top",
+                            "reveal": "always"
+                          },
+                          "shadow": "sm"
+                        }
+                      }
+                    },
+                    {
+                      "id": "joined",
+                      "type": "block",
+                      "radius": 16,
+                      "background": "surface",
+                      "border": {
+                        "width": 1,
+                        "color": "muted"
+                      },
+                      "content": {
+                        "tab": "active",
+                        "pane": {
+                          "gap": 0,
+                          "radius": 1,
+                          "lone": true,
+                          "header": {
+                            "content": {
+                              "mod": "nightglass",
+                              "props": {
+                                "role": "pane"
+                              }
+                            },
+                            "height": 30,
+                            "position": "top",
+                            "reveal": "always"
+                          }
+                        }
+                      },
+                      "shadow": "sm"
+                    },
+                    {
+                      "id": "empty",
+                      "type": "block",
+                      "content": {
+                        "mod": "nightglass",
+                        "props": {
+                          "role": "empty"
+                        }
+                      }
+                    },
+                    {
+                      "id": "board",
+                      "type": "block",
+                      "content": {
+                        "mod": "nightglass",
+                        "props": {
+                          "role": "board"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "panel",
+                  "type": "column",
+                  "size": {
+                    "px": 368
+                  },
+                  "min": 280,
+                  "max": 900,
+                  "hidden": true,
+                  "children": [
+                    {
+                      "id": "panel-body",
+                      "type": "stack",
+                      "active": "files",
+                      "radius": 16,
+                      "background": "surface",
+                      "border": {
+                        "width": 1,
+                        "color": "border"
+                      },
+                      "children": [
+                        {
+                          "id": "files",
+                          "type": "block",
+                          "content": {
+                            "mod": "files",
+                            "props": {
+                              "bare": true
+                            }
+                          }
+                        },
+                        {
+                          "id": "changes",
+                          "type": "block",
+                          "content": {
+                            "mod": "changes",
+                            "props": {
+                              "bare": true
+                            }
+                          }
+                        }
+                      ],
+                      "shadow": "sm"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "terminal_menu": "paste-menu"
+}

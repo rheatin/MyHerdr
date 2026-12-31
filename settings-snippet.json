@@ -1,0 +1,10 @@
+{
+  "copy_on_select": true,
+  "layouts": {
+    "nightglass": {
+      "fade": "strong",
+      "board": false,
+      "close_button": true
+    }
+  }
+}
