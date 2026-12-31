@@ -67,7 +67,8 @@ New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 try {
   $zip = Join-Path $tmp 'repo.zip'
   Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/rheatin/MyHerdr/archive/refs/heads/main.zip' -OutFile $zip
-  Expand-Archive -LiteralPath $zip -DestinationPath $tmp -Force
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  [System.IO.Compression.ZipFile]::ExtractToDirectory($zip, $tmp)
   $src = Join-Path $tmp 'MyHerdr-main'
   if (-not (Test-Path $src)) { $src = Get-ChildItem $tmp -Directory | Select-Object -First 1 -ExpandProperty FullName }
   $dst = ${psQuote(home)}
