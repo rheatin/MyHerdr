@@ -874,46 +874,49 @@ const toggleSec = (key, def, cx) => {
   cx.notify();
 };
 
-function sectionHead(key, label, count, icon, tint, foldable, open, def) {
-  return h_flex().id(`tn-sec-${key}`).w_full().h(22).flex_none().gap(5).px(4).items_center().rounded(6)
-    .when(foldable, el => el.cursor_pointer().hover(s => s.bg(C.raised))
-      .on_mouse_down("left", stop).on_click((_e, cx) => toggleSec(key, def, cx)))
-    .when(foldable, el => el.child(ico(open ? "chevron-down" : "chevron-right", 9, C.muted)))
-    .when(!!icon, el => el.child(ico(icon, 11, tint)))
-    .child(div().text_size(11).font_semibold().text_color(C.muted).child(label))
-    .when(count > 0, el => el.child(div().font_family(MONO).text_size(10).text_color(C.muted).child(`· ${count}`)));
+function sectionLabel(label, count) {
+  return h_flex().w_full().h(18).flex_none().gap(6).px(4).items_center()
+    .child(div().font_family(MONO).text_size(9.5).font_semibold().text_color(C.dim).child(label))
+    .when(count > 0, el => el.child(div().font_family(MONO).text_size(9.5).text_color(C.dim).child(`· ${count}`)))
+    .child(div().flex_1().h(1).bg(C.rim));
 }
 
 const agentLabel = (k) => k === "waiting" ? "等你" : k === "working" ? "工作中" : k === "done" ? "已完成" : "空闲";
 const agentTint = (k) => k === "waiting" ? C.red : k === "working" ? C.green : k === "done" ? C.teal : C.muted;
+const barTint = (k) => k === "waiting" ? C.amber : k === "working" ? C.green : k === "done" ? C.teal : C.idle;
 
 function compactAgentRow(r, kind, scope) {
   const k = kind ?? r.kind;
-  const waiting = k === "waiting";
   const done = k === "done";
-  return h_flex().id(`tn-${scope}-${r.address}`).w_full().h(38).flex_none().gap(6).px(7).items_center().rounded(8)
-    .bg(waiting ? alpha(C.amber, 0.10) : done ? (C.light ? "#dff2ef" : "#244241") : C.raised)
-    .when(waiting, el => el.border(1).border_color(alpha(C.amber, 0.75)))
-    .cursor_pointer().hover(s => s.bg(waiting ? alpha(C.amber, 0.17) : done ? (C.light ? "#d3ebe6" : "#2b4e4c") : C.raisedHi))
+  const waiting = k === "waiting";
+  const sep = () => div().flex_none().font_family(MONO).text_size(9).text_color(C.dim).child("·");
+  return h_flex().id(`tn-${scope}-${r.address}`).relative().w_full().h(38).flex_none().gap(7).pl(10).pr(8).items_center().rounded(8)
+    .bg(done ? (C.light ? "#dff2ef" : "#244241") : CLEAR)
+    .cursor_pointer().hover(s => s.bg(done ? (C.light ? "#d3ebe6" : "#2b4e4c") : C.raised))
     .tooltip(`${r.title} · ${r.machineName} · ${r.short}${r.report ? ` · ${r.report}` : ""}`)
     .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); goAgent(r); })
-    .child(mark(k, 10))
-    .child(v_flex().flex_1().min_w(0).gap(0)
-      .child(div().w_full().truncate().line_height("14px").text_size(11).text_color(C.fg).child(r.title))
-      .child(h_flex().w_full().gap(5).items_center().line_height("12px")
-        .child(div().flex_none().text_size(9).font_medium().text_color(agentTint(k)).child(agentLabel(k)))
-        .child(div().flex_none().font_family(MONO).text_size(9).text_color(C.dim).child(dur(r.ms)))
-        .child(div().flex_1().min_w(0).truncate().font_family(MONO).text_size(9).text_color(C.muted).child(r.machineName))))
+    .child(div().absolute().left(0).top(8).bottom(8).w(2).rounded(1).bg(barTint(k)))
+    .when(k === "idle", el => el.child(div().size(8).flex_none().rounded(4).border(1.5).border_color(C.idle)))
+    .when(k !== "idle", el => el.child(div().size(7).flex_none().rounded(4).bg(agentTint(k))))
+    .child(v_flex().flex_1().min_w(0).gap(1)
+      .child(div().w_full().truncate().line_height("14px").text_size(11.5).font_semibold().text_color(C.fg).child(r.title))
+      .child(h_flex().w_full().gap(4).items_center().line_height("12px")
+        .child(div().flex_none().font_family(MONO).text_size(9).font_medium().text_color(agentTint(k)).child(agentLabel(k)))
+        .child(sep())
+        .child(div().flex_none().font_family(MONO).text_size(9).text_color(C.muted).child(dur(r.ms)))
+        .child(sep())
+        .child(div().flex_1().min_w(0).truncate().font_family(MONO).text_size(9).text_color(C.muted).child(r.machineName))
+        .when(done, el => el.child(div().flex_none().font_family(MONO).text_size(9).text_color(C.teal).child("· 查看结果 →")))))
     .child(div().flex_none().px(5).rounded(4).bg(machineColor(r.machine)).font_family(MONO).text_size(9).font_medium().text_color(C.ink).child(r.short));
 }
 
-function recentAgentsBlock(snap, open) {
-  const recent = snap.rows.filter(r => r.agent).sort((a, b) => a.ms - b.ms).slice(0, 5);
-  if (!recent.length) return null;
-  return v_flex().id("tn-recent5").w_full().flex_none().gap(4)
-    .child(sectionHead("recent", "最近 agents", recent.length, null, C.muted, true, open, false))
-    .when(open, el => el.children(recent.map(r => compactAgentRow(r, r.kind, "recent"))));
-}
+const foldRow = (id, label, countText, open, onToggle) => h_flex().id(id).w_full().h(30).flex_none().gap(6).px(10).items_center().rounded(8)
+  .bg(CLEAR).border(1).border_color(C.rim).cursor_pointer().hover(s => s.bg(C.raised))
+  .on_mouse_down("left", stop).on_click(onToggle)
+  .child(div().text_size(10.5).text_color(C.muted).child(label))
+  .when(!!countText, el => el.child(div().font_family(MONO).text_size(9.5).text_color(C.dim).child(countText)))
+  .child(div().flex_1())
+  .child(ico(open ? "chevron-down" : "chevron-right", 10, C.muted));
 
 function full(base, view, snap, open, w) {
   const all = open === ALL;
@@ -933,15 +936,13 @@ function full(base, view, snap, open, w) {
   const idleCount = snap.rows.filter(r => r.kind === "idle").length;
   const restOpen = secOpen("rest", false);
   const recentOpen = secOpen("recent", false);
-  const recent = recentAgentsBlock(snap, recentOpen);
+  const recentRows = snap.rows.filter(r => r.agent && !["waiting", "working", "done"].includes(r.kind))
+    .sort((a, b) => a.ms - b.ms).slice(0, 5);
+  const recentBlock = v_flex().id("tn-recent5").w_full().flex_none().gap(4)
+    .child(foldRow("tn-sec-recent", "最近 agents", String(recentRows.length), recentOpen, (_e, cx) => toggleSec("recent", false, cx)))
+    .when(recentOpen, el => el.children(recentRows.map(r => compactAgentRow(r, r.kind, "recent"))));
   const restBlock = v_flex().w_full().flex_none().gap(5)
-    .child(div().w_full().h(20).flex_none().px(4).items_center().text_size(11).font_semibold().text_color(C.muted).child("其余"))
-    .child(h_flex().id("tn-rest-toggle").w_full().h(30).flex_none().px(10).gap(6).items_center().rounded(9)
-      .bg(CLEAR).border(1).border_color(C.rim).cursor_pointer().hover(s => s.bg(C.raised))
-      .on_mouse_down("left", stop).on_click((_e, cx) => toggleSec("rest", false, cx))
-      .child(div().flex_1().min_w(0).truncate().text_size(10.5).text_color(C.muted)
-        .child(`${idleCount} 个 idle ${restOpen ? "▾ 收起" : "▸ 展开"}`))
-      .child(ico(restOpen ? "chevron-down" : "chevron-right", 10, C.muted)))
+    .child(foldRow("tn-rest-toggle", "Workspace", `${idleCount} 个 idle`, restOpen, (_e, cx) => toggleSec("rest", false, cx)))
     .when(restOpen, el => el.child(v_flex().w_full().flex_none().gap(6)
       .child(v_flex().w_full().flex_none().gap(3).children(tileRows))
       .when(snap.offline.length > 0 && shared(OFFLINE_KEY) !== offlineKey(snap), e => e.child(offlineNote(view, snap)))
@@ -958,17 +959,17 @@ function full(base, view, snap, open, w) {
         .child(v_flex().id("tn-body").w_full().h_full().min_h(0).gap(8).pt(10).pb(14).overflow_y_scroll()
           .child(v_flex().w_full().flex_none().gap(4).child(searchRow(view, snap)))
           .when(restOpen, el => el.child(restBlock))
-          .child(v_flex().w_full().flex_none().gap(5)
-            .child(sectionHead("waiting", "等待输入", waiting.length, "clock", C.amber, false, true, true))
+          .child(v_flex().w_full().flex_none().gap(4)
+            .child(sectionLabel("WAITING", waiting.length))
             .children(waiting.map(r => compactAgentRow(r, "waiting", "waiting"))))
           .child(v_flex().w_full().flex_none().gap(4)
-            .child(sectionHead("working", "工作中", working.length, null, C.green, false, true, true))
+            .child(sectionLabel("WORKING", working.length))
             .children(working.map(r => compactAgentRow(r, "working", "working"))))
-          .child(v_flex().w_full().flex_none().gap(5)
-            .child(sectionHead("done", "刚完成", finished.length, "check", C.green, false, true, true))
+          .child(v_flex().w_full().flex_none().gap(4)
+            .child(sectionLabel("JUST FINISHED", finished.length))
             .children(finished.map(r => compactAgentRow(r, "done", "done"))))
           .child(div().w_full().flex_1().min_h(6))
-          .when(!!recent, el => el.child(recent))
+          .when(!!recentBlock, el => el.child(recentBlock))
           .when(!restOpen, el => el.child(restBlock)))
         .child(feather(true)).child(feather(false)))
     )
