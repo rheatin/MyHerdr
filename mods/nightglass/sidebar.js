@@ -189,7 +189,7 @@ function rowEl(view, r, compact, onPick) {
       .child(h_flex().w_full().h(16).gap(6).items_center()
         .child(mark(r.kind, 10, !!view.pulseOn && (r.kind === "working" || r.kind === "waiting")))
         .child(prog(r.program, 11, r.focused ? t2 : C.muted))
-        .child(div().flex_1().min_w(0).truncate().text_size(11).text_color(r.focused ? t1 : C.fg).when(r.focused, el => el.font_semibold())
+        .child(div().flex_1().min_w(0).truncate().text_size(11).text_color(r.focused ? t1 : C.fg).when(r.focused, el => el.font_bold())
           .child(hiText(r.title, q, r.focused ? t1 : C.fg)))
         .when(waiting, el => el.child(needBadge()))
         .when(held.length > 0 || emuLive(shared(EMU_LIVE_KEY), r.address), el => {
@@ -197,7 +197,7 @@ function rowEl(view, r, compact, onPick) {
           return el.child(h_flex().flex_none().gap(1).items_center().child(ico("phone", 11, color))
             .when(held.length > 1, e => e.child(div().font_family(MONO).text_size(9.5).text_color(color).child(String(held.length)))));
         })
-        .child(div().flex_none().font_family(MONO).text_size(9.5).text_color(r.focused ? t2 : C.muted).child(r.kind === "offline" ? "" : dur(r.ms)))
+        .child(div().flex_none().font_family(MONO).text_size(10).font_medium().text_color(r.focused ? t2 : mix(C.fg, C.muted, 0.15)).child(r.kind === "offline" ? "" : dur(r.ms)))
         .child(fadeUnder(h_flex().id(`tn-row-c-${r.address}`).flex_none().h(16).px(5).rounded(5).items_center().font_family(MONO).text_size(9.5)
           .bg(r.focused ? t1 : C.raised).text_color(r.focused ? lightOf(mc) : C.muted).child(r.short), closable && hover)))
       .child(h_flex().w_full().h(15).gap(5).items_center()
@@ -215,7 +215,7 @@ function rowEl(view, r, compact, onPick) {
           return el.child(pill("copy", "Copy", "Copy terminal address", () => copyText(r.address), false))
             .child(pill("wifi-off", muted ? "Unmute" : "Mute", muted ? "Unmute attention" : "Mute attention", () => toggleMute(r.address), muted));
         })
-        .when(!(hover && !compact), el => el.child(div().flex_1().min_w(0).truncate().font_family(MONO).text_size(9.5).text_color(r.focused ? t2 : C.dim)
+        .when(!(hover && !compact), el => el.child(div().flex_1().min_w(0).truncate().font_family(MONO).text_size(10).font_medium().text_color(r.focused ? t2 : mix(C.fg, C.muted, 0.2))
           .child(hiText(showNow ? r.now : sub, q, r.focused ? t2 : C.dim))))))
     .when(closable, el => el.child(closeSlot(`tn-row-x-${r.address}`, hover, 6, "Close terminal",
       () => r.pane ? run("pane.close", { pane: r.pane }) : run("terminal.kill", { terminal: r.address }), view)));
@@ -294,7 +294,7 @@ function capsule(view, sp, m, compact, onPick, under) {
   const mc = machineColor(m.key);
   const headBg = wants ? alpha(wants, strong ? 0.16 : 0.10) : sp.active ? alpha(mc, 0.08) : C.frost ? alpha(C.wall, 0.85) : under;
   // The branch on the header: muted text alone fell to about 3:1 on a tinted band; 45% toward the text keeps ~5:1.
-  const branchTone = mix(C.fg, C.muted, 0.45);
+  const branchTone = mix(C.fg, C.muted, 0.25);
   return v_flex().id(`tn-sp-${sp.id}`).w_full().flex_none().gap(1)
     .child(h_flex().id(`tn-sph-${sp.id}`).w_full().h(SPACE_HEAD).flex_none().relative().items_center().gap(5).px(5).rounded(6)
       .bg(headBg).when(wants, e => e.border_b(1).border_color(alpha(wants, strong ? 0.4 : 0.28)))
@@ -303,7 +303,7 @@ function capsule(view, sp, m, compact, onPick, under) {
       .on_hover((h, cx) => { const id = h ? sp.id : view.spHover === sp.id ? null : view.spHover; if (id !== view.spHover) { view.spHover = id; cx.notify(); } })
       .child(ico("folder", 11, sp.active ? mc : C.muted))
       // The name shrinks first, so the branch sits right after it and keeps enough room to be read.
-      .child(div().flex_shrink(100).min_w(30).truncate().text_size(11.5).font_semibold().text_color(C.fg).child(hiText(sp.name, q, C.fg)))
+      .child(div().flex_shrink(100).min_w(30).truncate().text_size(12).font_bold().text_color(C.fg).child(hiText(sp.name, q, C.fg)))
       .when(!m.offline && !!sp.branch && !folded, el => el.child(fadeUnder(h_flex().id(`tn-spb-${sp.id}`).flex_none().min_w(15).max_w(130).justify_start().gap(3).items_center()
         .child(ico("branch", 9, branchTone))
         .child(hiText(sp.branch, q, branchTone)), hover)))
@@ -358,7 +358,7 @@ function modTabRow(view, sp, t, onPick) {
         : { tab: "tab", target: { id: t.id, space: sp.id } } });
     })
     .child(ico("panel", 12, on ? C.fg : C.muted))
-    .child(div().flex_1().min_w(0).truncate().when(on, el => el.font_medium()).child(pane ? paneTitle(pane) : String(t.name ?? "Tab")));
+    .child(div().flex_1().min_w(0).truncate().when(on, el => el.font_bold()).child(pane ? paneTitle(pane) : String(t.name ?? "Tab")));
 }
 
 // What the stats line says about a machine: how it is reached and how long it has been up (or how stale it is).
@@ -378,7 +378,7 @@ function sectionTitle(view, snap, m) {
   return h_flex().w_full().h(20).flex_none().gap(6).px(4).items_center()
     .child(div().size(6).flex_none().rounded(3).bg(dot))
     .child(div().flex_shrink(1).min_w(0).max_w(120).whitespace_nowrap().truncate().text_size(13).font_bold().text_color(C.fg).child(hiText(m.name, view.filterText ?? "", C.fg)))
-    .child(div().flex_1().min_w(0).whitespace_nowrap().truncate().text_size(10.5).text_color(C.muted).child(tight ? "" : metaText(view, m)))
+    .child(div().flex_1().min_w(0).whitespace_nowrap().truncate().text_size(10.5).font_medium().text_color(mix(C.fg, C.muted, 0.2)).child(tight ? "" : metaText(view, m)))
     .when(m.offline, el => el.child(mono("offline", C.amber)))
     .when(!m.offline && !m.total, el => el.child(mono("no terminals")))
     .when(!m.offline && m.total > 0, el => el.child(h_flex().flex_none().gap(4).items_center()
@@ -392,7 +392,7 @@ function sectionTitle(view, snap, m) {
 }
 
 const newSpaceRow = (id, m, h, label) => h_flex().id(id).w_full().h(h).flex_none().px(9).gap(6).items_center().rounded(7)
-  .text_size(11).text_color(C.muted).cursor_pointer()
+  .text_size(11).font_medium().text_color(mix(C.fg, C.muted, 0.2)).cursor_pointer()
   .hover(s => s.bg(C.raised))
   .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); run("space.new", { machine: mArg(m.key) }); })
   .child(ico("folder", 11, C.muted)).child(div().truncate().child(label));
@@ -420,8 +420,8 @@ function allGroups(view, snap, compact, onHead, onPick, under) {
         // the New space button a long name truncates rather than push the button out. 15 px bold, above its spaces'
         // 14 px names.
         .child(div().flex_shrink(1).min_w(0).max_w(130).truncate().text_size(13).font_bold().text_color(C.fg).child(hiText(m.name, view.filterText ?? "", C.fg)))
-        .when(!newBtn, el => el.child(div().flex_1().min_w(0).truncate().text_right().text_size(10)
-          .text_color(m.offline ? C.amber : m.count.waiting ? C.red : C.muted).child(m.summary)))
+        .when(!newBtn, el => el.child(div().flex_1().min_w(0).truncate().text_right().text_size(10.5).font_medium()
+          .text_color(m.offline ? C.amber : m.count.waiting ? C.red : mix(C.fg, C.muted, 0.2)).child(m.summary)))
         .when(newBtn, el => el.child(div().flex_1())
           .child(h_flex().id(`tn-all-new-${m.key}`).h(20).flex_none().px(7).gap(5).items_center().rounded(6)
             .bg(alpha(color, 0.14)).hover(s => s.bg(alpha(color, 0.26))).cursor_pointer().tooltip(`New space on ${m.name}`)
@@ -446,10 +446,10 @@ function statsBlock(view, m, head) {
   const st = view.stats?.[m.key];
   const data = st?.data;
   const mini = (label, pct, value, tip) => h_flex().flex_1().min_w(0).h(12).gap(3).items_center().tooltip(tip)
-    .child(div().flex_none().font_family(MONO).text_size(8.5).text_color(C.muted).child(label))
+    .child(div().flex_none().font_family(MONO).text_size(8.5).font_medium().text_color(mix(C.fg, C.muted, 0.2)).child(label))
     .child(div().flex_1().min_w(0).h(2).rounded(1).bg(C.well).overflow_hidden()
       .child(div().h(2).rounded(1).w(`${Math.max(2, Math.min(100, pct))}%`).bg(level(pct, C.fg))))
-    .child(div().flex_none().font_family(MONO).text_size(8.5).text_color(C.fg).child(value));
+    .child(div().flex_none().font_family(MONO).text_size(8.5).font_medium().text_color(C.fg).child(value));
   return v_flex().id("tn-stats").w_full().flex_none().gap(4).opacity(m.offline ? 0.6 : 1)
     .when(head, el => el.child(h_flex().w_full().h(13).gap(5).items_center()
       .child(machineIcon(m, 11, C.muted))
@@ -557,7 +557,7 @@ function tile(view, m, open) {
     .on_mouse_down("left", stop).on_click((_e, cx) => { view.goMachine(m.key); view.pollStats(cx, true); cx.notify(); })
     .on_mouse_down("right", pickColor(m))
     .child(machineGlyph(m.key, 20))
-    .child(div().max_w_full().truncate().text_size(10).when(sel, el => el.font_semibold()).text_color(sel ? C.fg : C.muted).child(m.name))
+    .child(div().max_w_full().truncate().text_size(10).font_medium().when(sel, el => el.font_bold()).text_color(sel ? C.fg : mix(C.fg, C.muted, 0.15)).child(m.name))
     .when(!!m.light, el => el.child(light(m, 6, 6)));
 }
 // The All tile: no machine, so no color to pick; clicking it only changes what the sidebar lists.
@@ -574,7 +574,7 @@ function allTile(view, snap, open) {
     .hover(s => s.bg(C.raisedHi))
     .on_mouse_down("left", stop).on_click((_e, cx) => { view.setOpen(ALL); view.pollStats(cx, true); cx.notify(); })
     .child(sheep(20))
-    .child(div().max_w_full().truncate().text_size(10).when(sel, el => el.font_semibold()).text_color(sel ? C.fg : C.muted).child("All"))
+    .child(div().max_w_full().truncate().text_size(10).font_medium().when(sel, el => el.font_bold()).text_color(sel ? C.fg : mix(C.fg, C.muted, 0.15)).child("All"))
     .when(!!l, el => el.child(light({ light: l }, 6, 6)));
 }
 
@@ -881,8 +881,8 @@ const toggleSec = (key, def, cx) => {
 
 function sectionLabel(label, count) {
   return h_flex().w_full().h(18).flex_none().gap(6).px(4).items_center()
-    .child(div().font_family(MONO).text_size(10).font_semibold().text_color(C.muted).child(label))
-    .when(count > 0, el => el.child(div().font_family(MONO).text_size(10).text_color(C.muted).child(`· ${count}`)))
+    .child(div().font_family(MONO).text_size(10).font_bold().text_color(mix(C.fg, C.muted, 0.15)).child(label))
+    .when(count > 0, el => el.child(div().font_family(MONO).text_size(10).font_medium().text_color(C.muted).child(`· ${count}`)))
     .child(div().flex_1().h(1).bg(C.rim));
 }
 
@@ -897,7 +897,8 @@ function compactAgentRow(view, r, kind, scope) {
   const baseBg = done ? (C.light ? "#dff2ef" : "#244241") : CLEAR;
   const hoverBg = done ? (C.light ? "#d3ebe6" : "#2b4e4c") : waiting ? alpha(C.amber, 0.10) : C.raised;
   const chip = div().flex_none().px(5).rounded(4).bg(machineColor(r.machine)).font_family(MONO).text_size(9.5).font_medium().text_color(C.ink).child(r.short);
-  const sep = () => div().flex_none().font_family(MONO).text_size(10).text_color(C.dim).child("·");
+  const sep = () => div().flex_none().font_family(MONO).text_size(10).text_color(C.muted).child("·");
+  const metaTone = mix(C.fg, C.muted, 0.18);
   return h_flex().id(`tn-${scope}-${r.address}`).w_full().h(34).flex_none().gap(7).pl(10).pr(8).items_center().rounded(8)
     .bg(baseBg).hover(s => s.bg(hoverBg)).cursor_pointer()
     .tooltip(`${r.title} · ${r.machineName} · ${r.short}${r.report ? ` · ${r.report}` : ""}`)
@@ -905,13 +906,13 @@ function compactAgentRow(view, r, kind, scope) {
     .when(k === "idle", el => el.child(div().size(8).flex_none().rounded(4).border(1.5).border_color(C.idle)))
     .when(k !== "idle", el => el.child(div().size(7).flex_none().rounded(4).bg(agentTint(k))))
     .child(v_flex().flex_1().min_w(0).gap(1)
-      .child(div().w_full().truncate().line_height("14px").text_size(11.5).font_semibold().text_color(C.fg).child(r.title))
+      .child(div().w_full().truncate().line_height("14px").text_size(12).font_bold().text_color(C.fg).child(r.title))
       .child(h_flex().w_full().gap(4).items_center().line_height("12px")
-        .child(div().flex_none().font_family(MONO).text_size(10).font_medium().text_color(agentTint(k)).child(agentLabel(k)))
+        .child(div().flex_none().font_family(MONO).text_size(10).font_bold().text_color(agentTint(k)).child(agentLabel(k)))
         .child(sep())
-        .child(div().flex_none().font_family(MONO).text_size(10).text_color(C.muted).child(dur(r.ms)))
+        .child(div().flex_none().font_family(MONO).text_size(10).font_medium().text_color(metaTone).child(dur(r.ms)))
         .child(sep())
-        .child(div().min_w(0).truncate().font_family(MONO).text_size(10).text_color(C.muted).child(r.machineName))
+        .child(div().min_w(0).truncate().font_family(MONO).text_size(10).font_medium().text_color(metaTone).child(r.machineName))
         .when(done, el => el.child(div().flex_none().font_family(MONO).text_size(10).text_color(C.teal).child("· 查看结果 →")))))
     .child(h_flex().flex_none().gap(4).items_center()
       .when(r.focused, el => el.child(div().size(5).flex_none().rounded(3).bg(C.fg)))
@@ -924,8 +925,8 @@ const chevron = (open) => div().relative().size(10).flex_none()
 const foldRow = (id, label, countText, open, onToggle) => h_flex().id(id).w_full().h(27).flex_none().gap(6).px(6).items_center().rounded(6)
   .bg(CLEAR).cursor_pointer().hover(s => s.bg(C.raised))
   .on_mouse_down("left", stop).on_click(onToggle)
-  .child(div().text_size(11).text_color(C.muted).child(label))
-  .when(!!countText, el => el.child(div().font_family(MONO).text_size(10).text_color(C.dim).child(countText)))
+  .child(div().text_size(11).font_bold().text_color(mix(C.fg, C.muted, 0.15)).child(label))
+  .when(!!countText, el => el.child(div().font_family(MONO).text_size(10).font_medium().text_color(C.muted).child(countText)))
   .child(div().flex_1())
   .child(chevron(open));
 
