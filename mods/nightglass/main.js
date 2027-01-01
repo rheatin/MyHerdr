@@ -15,7 +15,7 @@ import { View, div } from "gpui-kit";
 import { InputState, TextareaState } from "gpui-base";
 import { props, exec, hc, run, shared, setShared, settings, panes, spaces, terminals, focused, machines, layout, window, closeOverlay, notify, pickFiles, appHome } from "herdr";
 import { oneRead } from "./live.js";
-import { renderSidebar, renderNewMenu, renderAgentMenu, renderSpacesPopup, renderColorsPopup, renderQueue, renderRecent, renderUpdate, loadAgents, prefetchAgents, trackFinished } from "./sidebar.js";
+import { renderSidebar, renderNewMenu, renderAgentMenu, renderSpacesPopup, renderColorsPopup, renderQueue, renderUpdate, loadAgents, prefetchAgents, trackFinished } from "./sidebar.js";
 import { checkLayoutUpdate, applyLayoutUpdate, UPDATE_PENDING } from "./updates.js";
 import { pollChanges, pollUsage, usageMachine } from "./header.js";
 import { renderPane, renderTitlebar, renderEmpty, EMPTY_KEY } from "./strip.js";
@@ -32,7 +32,7 @@ import { overlayTick } from "./outline.js";
 import { nodePx, findNode, adoptThemes, pulsing, enter, startEnter, windowHidden, layoutOption } from "./lib.js";
 
 // Popups: they ease in, dropping 4 px into place (lib.js enter).
-const POPUPS = ["newmenu", "agentmenu", "spaces", "colors", "devices", "queue", "recent", "update"];
+const POPUPS = ["newmenu", "agentmenu", "spaces", "colors", "devices", "queue", "update"];
 // The phone layout's fit_zoom steps the app zoom up to fit its 412 designed px and notes the zoom it found here;
 // coming back to this layout puts that zoom back (layout-cycle does the same when it leaves the phone layout).
 const ZOOM_BEFORE = "nightglass-phone.zoomBefore";
@@ -393,7 +393,6 @@ export default class Nightglass extends View {
       case "colors": return renderColorsPopup();
       case "devices": return renderDevicesPopup(this);
       case "queue": return renderQueue(this);
-      case "recent": return renderRecent();
       case "update": return renderUpdate(this);
       default: return div();
     }

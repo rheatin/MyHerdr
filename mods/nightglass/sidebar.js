@@ -637,7 +637,7 @@ const settingsBtn = () => {
 };
 // The dock's last row, the very bottom of the sidebar: the toggle and Settings, then the Android devices, Files and Changes at the right.
 // `narrow`: under 200 px there is no room for the numbers beside their icons, once the devices button is there.
-const QUEUE_H = 340, RECENT_H = 340;
+const QUEUE_H = 300, RECENT_H = 300;
 const settingsRow = (narrow, view) => {
   const devices = devicesBtn(narrow ? 24 : 26, 26, narrow), tight = narrow && devices.length > 0;
   // Lift both popups above the dock and stats, so they never clip at the window bottom.
@@ -649,7 +649,6 @@ const settingsRow = (narrow, view) => {
   return h_flex().id("tn-dockrow").w_full().h(26).flex_none().gap(tight ? 0 : 2).items_center()
     .child(toggleBtn(true)).child(settingsBtn())
     .child(act("tn-queue", "send", "Queue a prompt for the focused agent", QUEUE_H, "queue"))
-    .child(act("tn-recent", "clock", "Recent agents", RECENT_H, "recent"))
     .child(div().flex_1().min_w(0).h(1))
     .children(devices).children(panelBtns(tight ? 24 : 26, 26, tight));
 };
@@ -782,6 +781,7 @@ function brand(view, snap) {
   return h_flex().id("tn-brand").w_full().h(26).flex_none().gap(4).items_center()
     .child(h_flex().size(20).flex_none().ml(2).rounded(6).bg(C.accent).justify_center().items_center().child(ico("logo", 12, C.onAccent)))
     .child(div().flex_1().min_w(0).pl(5).text_size(13).font_semibold().text_color(C.fg).truncate().child("herdr"))
+    .when(boardEnabled(), el => el.child(boardBtn(snap, 24, 24, false)))
     .child(newBtn(view, snap, 26, 26))
     // A layout without the title row (an older saved one with these mods): the window buttons stay here.
     .when(wins.length > 0, el => el.child(div().w(1).h(14).flex_none().mx(2).bg(C.rim)).children(wins));
@@ -864,6 +864,51 @@ function attentionRow(view, snap, withBoard) {
     .when(!!board, el => el.child(board));
 }
 
+// ---- sidebar dashboard: Needs you / Working / Just finished, with everything idle folded away ----
+const SEC_KEY = "nightglass.sidebarSections";
+const secMap = () => { try { return JSON.parse(localStorage.getItem(SEC_KEY) ?? "{}") ?? {}; } catch { return {}; } };
+const secOpen = (key, def) => { const m = secMap(); return m[key] === undefined ? def : !!m[key]; };
+const toggleSec = (key, def, cx) => {
+  const m = secMap(); m[key] = !secOpen(key, def);
+  try { localStorage.setItem(SEC_KEY, JSON.stringify(m)); } catch { /* storage unavailable */ }
+  cx.notify();
+};
+
+function sectionHead(key, label, count, icon, tint, foldable, open, def) {
+  return h_flex().id(`tn-sec-${key}`).w_full().h(22).flex_none().gap(5).px(4).items_center().rounded(6)
+    .when(foldable, el => el.cursor_pointer().hover(s => s.bg(C.raised))
+      .on_mouse_down("left", stop).on_click((_e, cx) => toggleSec(key, def, cx)))
+    .when(foldable, el => el.child(ico(open ? "chevron-down" : "chevron-right", 9, C.muted)))
+    .when(!!icon, el => el.child(ico(icon, 11, tint)))
+    .child(div().text_size(11).font_semibold().text_color(C.muted).child(label))
+    .when(count > 0, el => el.child(div().font_family(MONO).text_size(10).text_color(C.muted).child(`· ${count}`)));
+}
+
+function agentCard(r, kind) {
+  const waiting = kind === "waiting";
+  const done = kind === "done";
+  const sub = `${r.program?.name ?? "agent"} · ${dur(r.ms)}`;
+  const line = r.report || r.now || "";
+  const pill = (label, bg, fg) => h_flex().h(16).flex_none().px(5).items_center().rounded(4).bg(bg)
+    .child(div().text_size(9).font_semibold().text_color(fg).child(label));
+  return h_flex().id(`tn-ac-${r.address}`).w_full().flex_none().gap(7).p(9).rounded(10)
+    .bg(waiting ? alpha(C.amber, 0.10) : C.raised)
+    .when(waiting, el => el.border(1).border_color(alpha(C.amber, 0.75)))
+    .cursor_pointer().hover(s => s.bg(waiting ? alpha(C.amber, 0.17) : C.raisedHi))
+    .tooltip(`${r.title} · ${r.machineName} · ${r.short}`)
+    .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); goAgent(r); })
+    .child(v_flex().flex_1().min_w(0).gap(3)
+      .child(h_flex().w_full().gap(6).items_center()
+        .when(waiting, el => el.child(pill("等你", C.amber, C.ink)))
+        .when(done, el => el.child(pill("完成", C.green, C.ink)))
+        .child(div().flex_1().min_w(0).truncate().text_size(12).font_semibold().text_color(C.fg).child(r.title)))
+      .child(h_flex().w_full().gap(6).items_center()
+        .child(div().flex_1().min_w(0).truncate().text_size(10).text_color(C.muted).child(sub))
+        .child(div().flex_none().font_family(MONO).text_size(9.5).text_color(C.dim).child(r.machineName)))
+      .when(!!line && !done, el => el.child(div().w_full().truncate().text_size(10).text_color(waiting ? C.fg : C.muted).child(line)))
+      .when(done, el => el.child(div().w_full().text_size(10).text_color(C.muted).child(`${dur(r.ms)}前 · 查看结果 →`))));
+}
+
 function full(base, view, snap, open, w) {
   const all = open === ALL;
   const m = open && !all ? snap.mBy.get(open) : null;
@@ -876,24 +921,44 @@ function full(base, view, snap, open, w) {
   const usage = usageParts(view);
   const stats = sm ? statsBlock(view, sm, all) : null;
   const spacer = div().w_full().h(4).flex_none();
+  const waiting = snap.rows.filter(r => r.agent && r.kind === "waiting").sort((a, b) => a.ms - b.ms);
+  const working = snap.rows.filter(r => r.agent && r.kind === "working").sort((a, b) => a.ms - b.ms);
+  const finished = snap.rows.filter(r => r.agent && r.kind === "done").sort((a, b) => a.ms - b.ms).slice(0, 5);
+  const idleCount = snap.rows.filter(r => r.kind === "idle").length;
+  const workOpen = secOpen("working", true);
+  const restOpen = secOpen("rest", false);
   return base.gap(6)
     .child(floatBox(v_flex().w_full().flex_1().min_h(0).relative().px(8).pt(8 + macInset()).pb(4).gap(8))
       .child(brand(view, snap))
-      // The whole body (search, attention, tiles, capsules) scrolls as one, with no scrollbar and soft top/bottom
-      // feathers so a short window never squeezes the capsule list to nothing.
       .child(v_flex().w_full().flex_1().min_h(0).relative()
-        .child(v_flex().id("tn-body").w_full().h_full().min_h(0).gap(8).pt(12).pb(14).overflow_y_scroll()
-        .child(v_flex().w_full().flex_none().gap(5)
-          .child(searchRow(view, snap)).child(attentionRow(view, snap, !m)))
-        .child(v_flex().w_full().flex_none().gap(3).children(tileRows))
-        .when(snap.offline.length > 0 && shared(OFFLINE_KEY) !== offlineKey(snap), el => el.child(offlineNote(view, snap)))
-        .when(all, el => el.child(v_flex().id("tn-caps").w_full().flex_none().gap(4)
-          .children(allGroups(view, snap, false, (mm, cx) => { view.goMachine(mm.key); view.pollStats(cx, true); cx.notify(); }, null, C.wall))))
-        .when(!!m, el => el.child(v_flex().id("tn-caps").w_full().flex_none().gap(2)
-          .child(sectionTitle(view, snap, m))
-          // Spaces drawn directly on the sidebar surface, in one tree under the machine heading.
-          .children(m.spaces.map(sp => capsule(view, sp, m, false, undefined, C.wall)).filter(Boolean))
-          .child(newSpaceRow("tn-newspace", m, 24, `New space on ${m.name}`)))))
+        .child(v_flex().id("tn-body").w_full().h_full().min_h(0).gap(8).pt(10).pb(14).overflow_y_scroll()
+          .child(v_flex().w_full().flex_none().gap(4).child(searchRow(view, snap)))
+          .child(v_flex().w_full().flex_none().gap(5)
+            .child(sectionHead("waiting", "等待输入", waiting.length, "clock", C.amber, false, true, true))
+            .children(waiting.map(r => agentCard(r, "waiting"))))
+          .child(v_flex().w_full().flex_none().gap(5)
+            .child(sectionHead("working", "工作中", working.length, null, C.green, true, workOpen, true))
+            .when(workOpen, el => el.children(working.map(r => agentCard(r, "working")))))
+          .child(v_flex().w_full().flex_none().gap(5)
+            .child(sectionHead("done", "刚完成", finished.length, "check", C.green, false, true, true))
+            .children(finished.map(r => agentCard(r, "done"))))
+          .child(v_flex().w_full().flex_none().gap(5)
+            .child(div().w_full().h(20).flex_none().px(4).items_center().text_size(11).font_semibold().text_color(C.muted).child("其余"))
+            .child(h_flex().id("tn-rest-toggle").w_full().h(30).flex_none().px(10).gap(6).items_center().rounded(9)
+              .bg(CLEAR).border(1).border_color(C.rim).cursor_pointer().hover(s => s.bg(C.raised))
+              .on_mouse_down("left", stop).on_click((_e, cx) => toggleSec("rest", false, cx))
+              .child(div().flex_1().min_w(0).truncate().text_size(10.5).text_color(C.muted)
+                .child(`${idleCount} 个 idle ${restOpen ? "▾ 收起" : "▸ 展开"}`))
+              .child(ico(restOpen ? "chevron-down" : "chevron-right", 10, C.muted)))
+            .when(restOpen, el => el.child(v_flex().w_full().flex_none().gap(6)
+              .child(v_flex().w_full().flex_none().gap(3).children(tileRows))
+              .when(snap.offline.length > 0 && shared(OFFLINE_KEY) !== offlineKey(snap), e => e.child(offlineNote(view, snap)))
+              .when(all, e => e.child(v_flex().id("tn-caps").w_full().flex_none().gap(4)
+                .children(allGroups(view, snap, false, (mm, cx) => { view.goMachine(mm.key); view.pollStats(cx, true); cx.notify(); }, null, C.wall))))
+              .when(!!m, e => e.child(v_flex().id("tn-caps").w_full().flex_none().gap(2)
+                .child(sectionTitle(view, snap, m))
+                .children(m.spaces.map(sp => capsule(view, sp, m, false, undefined, C.wall)).filter(Boolean))
+                .child(newSpaceRow("tn-newspace", m, 24, `New space on ${m.name}`))))))))
         .child(feather(true)).child(feather(false)))
     )
     .child(dock(view, usage, stats, workWidget(view, snap)));
