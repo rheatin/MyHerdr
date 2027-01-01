@@ -65,6 +65,7 @@ export function renderPane(view) {
   const mc = machineColor(mk);
   const hc = hdwColor(p, terminals()); // account colour of an hdw worker (hdw.js): chip and header rule; null leaves the pane as it was
   const scrolled = (p.scroll?.from_bottom ?? 0) > 0;
+  const compact = w > 0 && w < 460;
   const acct = claudeAccount(p, terminals()), ac = acct?.color ?? C.muted;
   const kind = p.status === "blocked" ? "waiting" : p.status ?? (p.program?.shell === false ? "working" : "idle");
   return root
@@ -82,7 +83,7 @@ export function renderPane(view) {
     .child(mark(kind))
     // The same title as the pane's row in the sidebar; its folder is the tooltip. In a narrow header the branch, machine
     // and program labels give way first (down to their icons, the branch altogether), then the title.
-    .child(div().id(`tn-title-${id}`).min_w(0).flex_shrink(1).truncate().text_size(12).font_semibold().text_color(isJoined() && !p.focused ? C.muted : C.fg)
+    .child(div().id(`tn-title-${id}`).min_w(0).flex_shrink(1).truncate().text_size(12).font_semibold().text_color(p.focused ? C.fg : alpha(C.fg, 0.78))
       .when(!!p.cwd, el => el.tooltip(paneFolder(p))).child(paneTitle(p)))
     .when(!!p.branch, el => el.child(h_flex().flex_shrink(10000).min_w(0).h(18).px(6).gap(4).items_center().rounded(6)
       .bg(alpha(mc, 0.12)).cursor_pointer().font_family(MONO).text_size(10.5).text_color(C.muted)
@@ -102,10 +103,14 @@ export function renderPane(view) {
       .on_click(() => run("terminal.scroll", { to: "bottom", terminal: p.terminal }))
       .child(ico("chevron-down", 12, mc)).child(div().child("Latest"))))
     .child(h_flex().flex_shrink(10000).min_w(11).overflow_hidden().gap(6).items_center().text_size(12).text_color(C.muted)
-      .child(ico(mk === LOCAL ? "monitor" : "server", 11, mc)).child(div().min_w(0).truncate().child(mname(mk))))
-    .child(div().w(1).h(14).flex_none().bg(C.rim))
+      .tooltip(mname(mk))
+      .child(ico(mk === LOCAL ? "monitor" : "server", 11, mc))
+      .when(!compact, el => el.child(div().min_w(0).truncate().child(mname(mk)))))
+    .when(!compact, el => el.child(div().w(1).h(14).flex_none().bg(C.rim)))
     .child(h_flex().flex_shrink(10000).min_w(12).overflow_hidden().gap(6).items_center().text_size(12).text_color(C.muted)
-      .child(prog(p.program, 12, C.muted)).child(div().min_w(0).truncate().child(p.program?.name ?? "")))
+      .tooltip(p.program?.name ?? "")
+      .child(prog(p.program, 12, C.muted))
+      .when(!compact, el => el.child(div().min_w(0).truncate().child(p.program?.name ?? ""))))
     // Which Claude account this pane uses (hdw.js). It keeps its width: the labels before it give way first, and it
     // goes when there is no room for it.
     .when(!!acct && tagFits(w, acct.name, scrolled), el => el.child(h_flex().id(`tn-acct-${id}`).h(20).flex_none().max_w(120).px(8).items_center().rounded(10)

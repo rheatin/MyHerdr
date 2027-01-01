@@ -445,15 +445,20 @@ const bar = (label, pct, text) => h_flex().w_full().h(11).flex_none().gap(8).ite
 function statsBlock(view, m, head) {
   const st = view.stats?.[m.key];
   const data = st?.data;
-  return v_flex().id("tn-stats").w_full().flex_none().gap(5).opacity(m.offline ? 0.6 : 1)
+  const mini = (label, pct, value, tip) => h_flex().flex_1().min_w(0).h(12).gap(3).items_center().tooltip(tip)
+    .child(div().flex_none().font_family(MONO).text_size(8.5).text_color(C.muted).child(label))
+    .child(div().flex_1().min_w(0).h(2).rounded(1).bg(C.well).overflow_hidden()
+      .child(div().h(2).rounded(1).w(`${Math.max(2, Math.min(100, pct))}%`).bg(level(pct, C.fg))))
+    .child(div().flex_none().font_family(MONO).text_size(8.5).text_color(C.fg).child(value));
+  return v_flex().id("tn-stats").w_full().flex_none().gap(4).opacity(m.offline ? 0.6 : 1)
     .when(head, el => el.child(h_flex().w_full().h(13).gap(5).items_center()
       .child(machineIcon(m, 11, C.muted))
       .child(div().flex_1().min_w(0).truncate().text_size(11).font_semibold().text_color(C.fg).child(m.name))
       .child(div().flex_none().font_family(MONO).text_size(9.5).text_color(m.offline ? C.amber : C.muted).child(metaText(view, m)))))
-    .when(!!data, el => el
-      .child(bar("CPU", data.cpu ?? 0, `${data.cpu == null ? "–" : `${data.cpu}%`} · ${data.cores}c`))
-      .child(bar("Memory", data.memPct, data.memText))
-      .child(bar("Disk", diskUsed(data), diskFreeText(data))))
+    .when(!!data, el => el.child(h_flex().w_full().h(12).gap(8).items_center()
+      .child(mini("CPU", data.cpu ?? 0, `${data.cpu == null ? "–" : `${data.cpu}%`}`, `CPU ${data.cpu == null ? "–" : `${data.cpu}%`} · ${data.cores} cores`))
+      .child(mini("MEM", data.memPct ?? 0, `${data.memPct == null ? "–" : `${data.memPct}%`}`, `Memory ${data.memText ?? "–"}`))
+      .child(mini("DSK", diskUsed(data), `${diskUsed(data)}%`, `Disk ${diskFreeText(data)} free`))))
     .when(!data, el => el.child(div().font_family(MONO).text_size(9.5).text_color(C.muted)
       .child(st?.fail ? "stats unavailable" : "reading…")));
 }
@@ -876,8 +881,8 @@ const toggleSec = (key, def, cx) => {
 
 function sectionLabel(label, count) {
   return h_flex().w_full().h(18).flex_none().gap(6).px(4).items_center()
-    .child(div().font_family(MONO).text_size(9.5).font_semibold().text_color(C.dim).child(label))
-    .when(count > 0, el => el.child(div().font_family(MONO).text_size(9.5).text_color(C.dim).child(`· ${count}`)))
+    .child(div().font_family(MONO).text_size(10).font_semibold().text_color(C.muted).child(label))
+    .when(count > 0, el => el.child(div().font_family(MONO).text_size(10).text_color(C.muted).child(`· ${count}`)))
     .child(div().flex_1().h(1).bg(C.rim));
 }
 
@@ -885,38 +890,55 @@ const agentLabel = (k) => k === "waiting" ? "等你" : k === "working" ? "工作
 const agentTint = (k) => k === "waiting" ? C.red : k === "working" ? C.green : k === "done" ? C.teal : C.muted;
 const barTint = (k) => k === "waiting" ? C.amber : k === "working" ? C.green : k === "done" ? C.teal : C.idle;
 
-function compactAgentRow(r, kind, scope) {
+function compactAgentRow(view, r, kind, scope) {
   const k = kind ?? r.kind;
   const done = k === "done";
   const waiting = k === "waiting";
-  const sep = () => div().flex_none().font_family(MONO).text_size(9).text_color(C.dim).child("·");
-  return h_flex().id(`tn-${scope}-${r.address}`).relative().w_full().h(38).flex_none().gap(7).pl(10).pr(8).items_center().rounded(8)
-    .bg(done ? (C.light ? "#dff2ef" : "#244241") : CLEAR)
-    .cursor_pointer().hover(s => s.bg(done ? (C.light ? "#d3ebe6" : "#2b4e4c") : C.raised))
+  const hovered = view.acHover === r.address;
+  const baseBg = done ? (C.light ? "#dff2ef" : "#244241") : CLEAR;
+  const hoverBg = done ? (C.light ? "#d3ebe6" : "#2b4e4c") : waiting ? alpha(C.amber, 0.10) : C.raised;
+  const chip = div().flex_none().px(5).rounded(4).bg(machineColor(r.machine)).font_family(MONO).text_size(9.5).font_medium().text_color(C.ink).child(r.short);
+  const sep = () => div().flex_none().font_family(MONO).text_size(10).text_color(C.dim).child("·");
+  return h_flex().id(`tn-${scope}-${r.address}`).relative().w_full().h(38).flex_none().gap(7).pl(10).pr(8).items_center().rounded(8).overflow_hidden()
+    .bg(baseBg).cursor_pointer()
     .tooltip(`${r.title} · ${r.machineName} · ${r.short}${r.report ? ` · ${r.report}` : ""}`)
+    .on_hover((hv, cx) => { const cur = hv ? r.address : view.acHover === r.address ? null : view.acHover; if (cur !== view.acHover) { view.acHover = cur; cx.notify(); } })
     .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); goAgent(r); })
+    .child(div().absolute().left(0).top(0).right(0).bottom(0).bg(hoverBg).opacity(hovered ? 1 : 0).transition("opacity", { duration: 140, easing: "ease-out" }))
     .child(div().absolute().left(0).top(8).bottom(8).w(2).rounded(1).bg(barTint(k)))
     .when(k === "idle", el => el.child(div().size(8).flex_none().rounded(4).border(1.5).border_color(C.idle)))
     .when(k !== "idle", el => el.child(div().size(7).flex_none().rounded(4).bg(agentTint(k))))
     .child(v_flex().flex_1().min_w(0).gap(1)
       .child(div().w_full().truncate().line_height("14px").text_size(11.5).font_semibold().text_color(C.fg).child(r.title))
       .child(h_flex().w_full().gap(4).items_center().line_height("12px")
-        .child(div().flex_none().font_family(MONO).text_size(9).font_medium().text_color(agentTint(k)).child(agentLabel(k)))
+        .child(div().flex_none().font_family(MONO).text_size(10).font_medium().text_color(agentTint(k)).child(agentLabel(k)))
         .child(sep())
-        .child(div().flex_none().font_family(MONO).text_size(9).text_color(C.muted).child(dur(r.ms)))
+        .child(div().flex_none().font_family(MONO).text_size(10).text_color(C.muted).child(dur(r.ms)))
         .child(sep())
-        .child(div().flex_1().min_w(0).truncate().font_family(MONO).text_size(9).text_color(C.muted).child(r.machineName))
-        .when(done, el => el.child(div().flex_none().font_family(MONO).text_size(9).text_color(C.teal).child("· 查看结果 →")))))
-    .child(div().flex_none().px(5).rounded(4).bg(machineColor(r.machine)).font_family(MONO).text_size(9).font_medium().text_color(C.ink).child(r.short));
+        .child(div().flex_1().min_w(0).truncate().font_family(MONO).text_size(10).text_color(C.muted).child(r.machineName))
+        .when(done, el => el.child(div().flex_none().font_family(MONO).text_size(10).text_color(C.teal).child("· 查看结果 →")))))
+    .child(h_flex().w(72).h_full().flex_none().relative().justify_end().items_center()
+      .child(h_flex().gap(4).items_center().opacity(hovered ? 0 : 1).transition("opacity", { duration: 120, easing: "ease-out" })
+        .when(r.focused, el => el.child(div().size(5).flex_none().rounded(3).bg(C.fg)))
+        .child(chip))
+      .child(h_flex().absolute().right(0).top(0).bottom(0).gap(4).items_center().opacity(hovered ? 1 : 0).transition("opacity", { duration: 120, easing: "ease-out" })
+        .child(div().font_family(MONO).text_size(9).text_color(C.muted).child("↵ 聚焦"))
+        .child(h_flex().h(16).px(4).gap(2).items_center().rounded(4).bg(C.raised).cursor_pointer().hover(s => s.bg(C.raisedHi)).tooltip("复制终端号")
+          .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); copyText(r.short); })
+          .child(ico("copy", 8, C.muted)).child(div().text_size(8.5).text_color(C.muted).child("复制")))));
 }
+
+const chevron = (open) => div().relative().size(10).flex_none()
+  .child(ico("chevron-right", 9, C.muted).absolute().top(0).left(0).opacity(open ? 0 : 1).transition("opacity", { duration: 140, easing: "ease-out" }))
+  .child(ico("chevron-down", 9, C.muted).absolute().top(0).left(0).opacity(open ? 1 : 0).transition("opacity", { duration: 140, easing: "ease-out" }));
 
 const foldRow = (id, label, countText, open, onToggle) => h_flex().id(id).w_full().h(27).flex_none().gap(6).px(6).items_center().rounded(6)
   .bg(CLEAR).cursor_pointer().hover(s => s.bg(C.raised))
   .on_mouse_down("left", stop).on_click(onToggle)
-  .child(div().text_size(10.5).text_color(C.muted).child(label))
-  .when(!!countText, el => el.child(div().font_family(MONO).text_size(9.5).text_color(C.dim).child(countText)))
+  .child(div().text_size(11).text_color(C.muted).child(label))
+  .when(!!countText, el => el.child(div().font_family(MONO).text_size(10).text_color(C.dim).child(countText)))
   .child(div().flex_1())
-  .child(ico(open ? "chevron-down" : "chevron-right", 9, C.muted));
+  .child(chevron(open));
 
 function full(base, view, snap, open, w) {
   const all = open === ALL;
@@ -938,9 +960,9 @@ function full(base, view, snap, open, w) {
   const recentOpen = secOpen("recent", false);
   const recentRows = snap.rows.filter(r => r.agent && !["waiting", "working", "done"].includes(r.kind))
     .sort((a, b) => a.ms - b.ms).slice(0, 5);
-  const recentBlock = v_flex().id("tn-recent5").w_full().flex_none().gap(4)
+  const recentBlock = !recentRows.length ? null : v_flex().id("tn-recent5").w_full().flex_none().gap(4)
     .child(foldRow("tn-sec-recent", "最近 agents", String(recentRows.length), recentOpen, (_e, cx) => toggleSec("recent", false, cx)))
-    .when(recentOpen, el => el.children(recentRows.map(r => compactAgentRow(r, r.kind, "recent"))));
+    .when(recentOpen, el => el.children(recentRows.map(r => compactAgentRow(view, r, r.kind, "recent"))));
   const restBlock = v_flex().w_full().flex_none().gap(5)
     .child(foldRow("tn-rest-toggle", "Workspace", `${idleCount} 个 idle`, restOpen, (_e, cx) => toggleSec("rest", false, cx)))
     .when(restOpen, el => el.child(v_flex().w_full().flex_none().gap(6)
@@ -962,15 +984,15 @@ function full(base, view, snap, open, w) {
         .child(v_flex().id("tn-body").w_full().h_full().min_h(0).gap(8).pt(10).pb(14).overflow_y_scroll()
           .child(v_flex().w_full().flex_none().gap(4).child(searchRow(view, snap)))
           .when(restOpen, el => el.child(restBlock))
-          .child(v_flex().w_full().flex_none().gap(4)
+          .when(waiting.length > 0, wrap => wrap.child(v_flex().w_full().flex_none().gap(4)
             .child(sectionLabel("WAITING", waiting.length))
-            .children(waiting.map(r => compactAgentRow(r, "waiting", "waiting"))))
-          .child(v_flex().w_full().flex_none().gap(4)
+            .children(waiting.map(r => compactAgentRow(view, r, "waiting", "waiting")))))
+          .when(working.length > 0, wrap => wrap.child(v_flex().w_full().flex_none().gap(4)
             .child(sectionLabel("WORKING", working.length))
-            .children(working.map(r => compactAgentRow(r, "working", "working"))))
-          .child(v_flex().w_full().flex_none().gap(4)
+            .children(working.map(r => compactAgentRow(view, r, "working", "working")))))
+          .when(finished.length > 0, wrap => wrap.child(v_flex().w_full().flex_none().gap(4)
             .child(sectionLabel("JUST FINISHED", finished.length))
-            .children(finished.map(r => compactAgentRow(r, "done", "done"))))
+            .children(finished.map(r => compactAgentRow(view, r, "done", "done")))))
           .child(div().w_full().flex_1().min_h(6)))
         .child(feather(true)).child(feather(false)))
       .child(footer)

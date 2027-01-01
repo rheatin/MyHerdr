@@ -35,7 +35,7 @@
           "main": {
             "content": {
               "pane": {
-                "veil": 0.35
+                "veil": 0.05
               }
             }
           }
@@ -44,7 +44,7 @@
           "main": {
             "content": {
               "pane": {
-                "veil": 0.5
+                "veil": 0.1
               }
             }
           }
@@ -147,14 +147,14 @@
                           "radius": 16,
                           "background": "surface",
                           "lone": true,
-                          "veil": 0.3,
+                          "veil": 0.06,
                           "border": {
                             "width": 1,
                             "color": "border"
                           },
                           "focus": {
                             "width": 1,
-                            "color": "muted"
+                            "color": "accent"
                           },
                           "header": {
                             "content": {
