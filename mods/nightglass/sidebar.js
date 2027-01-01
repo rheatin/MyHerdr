@@ -909,6 +909,28 @@ function agentCard(r, kind) {
       .when(done, el => el.child(div().w_full().truncate().text_size(9.5).text_color(alpha(C.fg, 0.75)).child(`${dur(r.ms)}前 · 查看结果 →`))));
 }
 
+function recentAgentsBlock(snap) {
+  const recent = snap.rows.filter(r => r.agent).sort((a, b) => a.ms - b.ms).slice(0, 5);
+  if (!recent.length) return null;
+  const label = (k) => k === "waiting" ? "等你" : k === "working" ? "工作中" : k === "done" ? "已完成" : "空闲";
+  const tint = (k) => k === "waiting" ? C.red : k === "working" ? C.green : k === "done" ? C.teal : C.muted;
+  return v_flex().id("tn-recent5").w_full().flex_none().gap(4)
+    .child(div().w_full().h(18).flex_none().px(4).items_center().text_size(10.5).font_semibold().text_color(C.muted)
+      .child(`最近 agents · ${recent.length}`))
+    .children(recent.map(r => h_flex().id(`tn-ra-${r.address}`).w_full().h(36).flex_none().gap(6).px(7).items_center().rounded(8)
+      .bg(C.raised).cursor_pointer().hover(s => s.bg(C.raisedHi))
+      .tooltip(`${r.title} · ${r.machineName} · ${r.short}`)
+      .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stopPropagation(); goAgent(r); })
+      .child(mark(r.kind, 10))
+      .child(v_flex().flex_1().min_w(0).gap(0)
+        .child(div().w_full().truncate().line_height("14px").text_size(11).text_color(C.fg).child(r.title))
+        .child(h_flex().w_full().gap(5).items_center().line_height("12px")
+          .child(div().flex_none().text_size(9).font_medium().text_color(tint(r.kind)).child(label(r.kind)))
+          .child(div().flex_none().font_family(MONO).text_size(9).text_color(C.dim).child(dur(r.ms)))
+          .child(div().flex_1().min_w(0).truncate().font_family(MONO).text_size(9).text_color(C.muted).child(r.machineName))))
+      .child(div().flex_none().px(5).rounded(4).bg(machineColor(r.machine)).font_family(MONO).text_size(9).font_medium().text_color(C.ink).child(r.short))));
+}
+
 function full(base, view, snap, open, w) {
   const all = open === ALL;
   const m = open && !all ? snap.mBy.get(open) : null;
@@ -927,6 +949,7 @@ function full(base, view, snap, open, w) {
   const idleCount = snap.rows.filter(r => r.kind === "idle").length;
   const workOpen = secOpen("working", true);
   const restOpen = secOpen("rest", false);
+  const recent = recentAgentsBlock(snap);
   return base.gap(6).bg(C.light ? "#f3f1ed" : "#1b1d21").rounded(16)
     .child(floatBox(v_flex().w_full().flex_1().min_h(0).relative().px(8).pt(8 + macInset()).pb(4).gap(8))
       .child(brand(view, snap))
@@ -942,6 +965,8 @@ function full(base, view, snap, open, w) {
           .child(v_flex().w_full().flex_none().gap(5)
             .child(sectionHead("done", "刚完成", finished.length, "check", C.green, false, true, true))
             .children(finished.map(r => agentCard(r, "done"))))
+          .child(div().w_full().flex_1().min_h(6))
+          .when(!!recent, el => el.child(recent))
           .child(v_flex().w_full().flex_none().gap(5)
             .child(div().w_full().h(20).flex_none().px(4).items_center().text_size(11).font_semibold().text_color(C.muted).child("其余"))
             .child(h_flex().id("tn-rest-toggle").w_full().h(30).flex_none().px(10).gap(6).items_center().rounded(9)
