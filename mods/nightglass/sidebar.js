@@ -464,17 +464,41 @@ function statsBlock(view, m, head) {
 }
 
 const FINISHED_KEY = "nightglass.justFinished";
+const FINISHED_LIST_KEY = "nightglass.justFinishedList";
+const FINISHED_TTL = 5 * 60 * 1000; // extra entries fade after 5 min; the latest finished agent stays until it works again
 let prevStatus = new Map();
-// Remember the agent that most recently finished (working -> done or waiting), so its terminal is one click away.
+// Remember recently finished agents even after Herdr turns their "done" status into "idle" as soon as they are viewed.
 export function trackFinished(snap) {
+  const nowMs = Date.now();
   const now = new Map();
+  const cur = new Map();
   for (const r of snap.rows) {
     if (!r.agent) continue;
     now.set(r.address, r.kind);
-    if (prevStatus.get(r.address) === "working" && (r.kind === "done" || r.kind === "waiting")) {
-      setShared(FINISHED_KEY, { address: r.address, title: r.title, short: r.short, at: Date.now() });
+    cur.set(r.address, r);
+  }
+  const list = { ...(shared(FINISHED_LIST_KEY) ?? {}) };
+  let latest = shared(FINISHED_KEY);
+  let changed = false;
+  for (const [addr, e] of Object.entries(list)) {
+    if (!e || nowMs - e.at > FINISHED_TTL || !cur.has(addr)) { delete list[addr]; changed = true; }
+  }
+  for (const [addr, r] of cur) {
+    const prev = prevStatus.get(addr);
+    const kind = r.kind;
+    if (prev === "working" && (kind === "done" || kind === "idle")) {
+      list[addr] = { at: nowMs, title: r.title, short: r.short };
+      latest = { address: addr, title: r.title, short: r.short, at: nowMs };
+      changed = true;
+      setShared(FINISHED_KEY, latest);
+    }
+    if ((kind === "working" || kind === "waiting") && list[addr]) { delete list[addr]; changed = true; }
+    if (kind === "working" && latest?.address === addr) {
+      latest = null;
+      setShared(FINISHED_KEY, null);
     }
   }
+  if (changed) setShared(FINISHED_LIST_KEY, list);
   prevStatus = now;
 }
 
@@ -944,11 +968,29 @@ function full(base, view, snap, open, w) {
   const spacer = div().w_full().h(4).flex_none();
   const waiting = snap.rows.filter(r => r.agent && r.kind === "waiting").sort((a, b) => a.ms - b.ms);
   const working = snap.rows.filter(r => r.agent && r.kind === "working").sort((a, b) => a.ms - b.ms);
-  const finished = snap.rows.filter(r => r.agent && r.kind === "done").sort((a, b) => a.ms - b.ms).slice(0, 5);
+  const finStore = shared(FINISHED_LIST_KEY) ?? {};
+  const latestFin = shared(FINISHED_KEY);
+  const nowMs = Date.now();
+  const finSeen = new Set();
+  const finished = snap.rows.filter(r => r.agent).map(r => {
+    const tr = finStore[r.address];
+    const latest = latestFin?.address === r.address ? latestFin : null;
+    const fresh = tr && nowMs - tr.at <= FINISHED_TTL;
+    const at = latest?.at ?? tr?.at;
+    if (r.kind === "done") {
+      finSeen.add(r.address);
+      return { ...r, ms: at && at > nowMs - r.ms ? Math.max(0, nowMs - at) : r.ms };
+    }
+    if (r.kind === "idle" && (fresh || latest)) {
+      finSeen.add(r.address);
+      return { ...r, ms: Math.max(0, nowMs - at) };
+    }
+    return null;
+  }).filter(Boolean).sort((a, b) => a.ms - b.ms).slice(0, 5);
   const idleCount = snap.rows.filter(r => r.kind === "idle").length;
   const restOpen = secOpen("rest", false);
   const recentOpen = secOpen("recent", false);
-  const recentRows = snap.rows.filter(r => r.agent && !["waiting", "working", "done"].includes(r.kind))
+  const recentRows = snap.rows.filter(r => r.agent && !["waiting", "working", "done"].includes(r.kind) && !finSeen.has(r.address))
     .sort((a, b) => a.ms - b.ms).slice(0, 5);
   const recentBlock = !recentRows.length ? null : v_flex().id("tn-recent5").w_full().flex_none().gap(4)
     .child(foldRow("tn-sec-recent", "最近 agents", String(recentRows.length), recentOpen, (_e, cx) => toggleSec("recent", false, cx)))
