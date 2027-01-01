@@ -889,24 +889,24 @@ function agentCard(r, kind) {
   const done = kind === "done";
   const sub = `${r.program?.name ?? "agent"} · ${dur(r.ms)}`;
   const line = r.report || r.now || "";
-  const pill = (label, bg, fg) => h_flex().h(16).flex_none().px(5).items_center().rounded(4).bg(bg)
+  const pill = (label, bg, fg) => h_flex().h(15).flex_none().px(5).items_center().rounded(4).bg(bg)
     .child(div().text_size(9).font_semibold().text_color(fg).child(label));
-  return h_flex().id(`tn-ac-${r.address}`).w_full().flex_none().gap(7).p(9).rounded(10)
-    .bg(waiting ? alpha(C.amber, 0.10) : C.raised)
+  return h_flex().id(`tn-ac-${r.address}`).w_full().flex_none().gap(6).px(8).py(5).rounded(9)
+    .bg(waiting ? alpha(C.amber, 0.10) : done ? (C.light ? "#dff2ef" : "#244241") : C.raised)
     .when(waiting, el => el.border(1).border_color(alpha(C.amber, 0.75)))
-    .cursor_pointer().hover(s => s.bg(waiting ? alpha(C.amber, 0.17) : C.raisedHi))
+    .cursor_pointer().hover(s => s.bg(waiting ? alpha(C.amber, 0.17) : done ? (C.light ? "#d3ebe6" : "#2b4e4c") : C.raisedHi))
     .tooltip(`${r.title} · ${r.machineName} · ${r.short}`)
-    .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); goAgent(r); })
-    .child(v_flex().flex_1().min_w(0).gap(3)
-      .child(h_flex().w_full().gap(6).items_center()
+    .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stopPropagation(); goAgent(r); })
+    .child(v_flex().flex_1().min_w(0).gap(2)
+      .child(h_flex().w_full().gap(5).items_center()
         .when(waiting, el => el.child(pill("等你", C.amber, C.ink)))
         .when(done, el => el.child(pill("完成", C.green, C.ink)))
-        .child(div().flex_1().min_w(0).truncate().text_size(12).font_semibold().text_color(C.fg).child(r.title)))
+        .child(div().flex_1().min_w(0).truncate().text_size(11.5).font_semibold().text_color(C.fg).child(r.title)))
       .child(h_flex().w_full().gap(6).items_center()
-        .child(div().flex_1().min_w(0).truncate().text_size(10).text_color(C.muted).child(sub))
-        .child(div().flex_none().font_family(MONO).text_size(9.5).text_color(C.dim).child(r.machineName)))
-      .when(!!line && !done, el => el.child(div().w_full().truncate().text_size(10).text_color(waiting ? C.fg : C.muted).child(line)))
-      .when(done, el => el.child(div().w_full().text_size(10).text_color(C.muted).child(`${dur(r.ms)}前 · 查看结果 →`))));
+        .child(div().flex_1().min_w(0).truncate().text_size(9.5).text_color(C.muted).child(sub))
+        .child(div().flex_none().font_family(MONO).text_size(9).text_color(done ? alpha(C.fg, 0.65) : C.dim).child(r.machineName)))
+      .when(!!line && !done, el => el.child(div().w_full().truncate().text_size(9.5).text_color(waiting ? C.fg : C.muted).child(line)))
+      .when(done, el => el.child(div().w_full().truncate().text_size(9.5).text_color(alpha(C.fg, 0.75)).child(`${dur(r.ms)}前 · 查看结果 →`))));
 }
 
 function full(base, view, snap, open, w) {
@@ -927,7 +927,7 @@ function full(base, view, snap, open, w) {
   const idleCount = snap.rows.filter(r => r.kind === "idle").length;
   const workOpen = secOpen("working", true);
   const restOpen = secOpen("rest", false);
-  return base.gap(6)
+  return base.gap(6).bg(C.light ? "#f3f1ed" : "#1b1d21").rounded(16)
     .child(floatBox(v_flex().w_full().flex_1().min_h(0).relative().px(8).pt(8 + macInset()).pb(4).gap(8))
       .child(brand(view, snap))
       .child(v_flex().w_full().flex_1().min_h(0).relative()
@@ -961,7 +961,7 @@ function full(base, view, snap, open, w) {
                 .child(newSpaceRow("tn-newspace", m, 24, `New space on ${m.name}`))))))))
         .child(feather(true)).child(feather(false)))
     )
-    .child(dock(view, usage, stats, workWidget(view, snap)));
+    .child(dock(view, usage, stats, null));
 }
 
 // ---- rail ----
