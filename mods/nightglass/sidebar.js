@@ -910,13 +910,13 @@ function compactAgentRow(r, kind, scope) {
     .child(div().flex_none().px(5).rounded(4).bg(machineColor(r.machine)).font_family(MONO).text_size(9).font_medium().text_color(C.ink).child(r.short));
 }
 
-const foldRow = (id, label, countText, open, onToggle) => h_flex().id(id).w_full().h(30).flex_none().gap(6).px(10).items_center().rounded(8)
-  .bg(CLEAR).border(1).border_color(C.rim).cursor_pointer().hover(s => s.bg(C.raised))
+const foldRow = (id, label, countText, open, onToggle) => h_flex().id(id).w_full().h(27).flex_none().gap(6).px(6).items_center().rounded(6)
+  .bg(CLEAR).cursor_pointer().hover(s => s.bg(C.raised))
   .on_mouse_down("left", stop).on_click(onToggle)
   .child(div().text_size(10.5).text_color(C.muted).child(label))
   .when(!!countText, el => el.child(div().font_family(MONO).text_size(9.5).text_color(C.dim).child(countText)))
   .child(div().flex_1())
-  .child(ico(open ? "chevron-down" : "chevron-right", 10, C.muted));
+  .child(ico(open ? "chevron-down" : "chevron-right", 9, C.muted));
 
 function full(base, view, snap, open, w) {
   const all = open === ALL;
@@ -952,8 +952,11 @@ function full(base, view, snap, open, w) {
         .child(sectionTitle(view, snap, m))
         .children(m.spaces.map(sp => capsule(view, sp, m, false, undefined, C.wall)).filter(Boolean))
         .child(newSpaceRow("tn-newspace", m, 24, `New space on ${m.name}`))))));
-  return base.gap(6)
-    .child(floatBox(v_flex().w_full().flex_1().min_h(0).relative().px(8).pt(8 + macInset()).pb(4).gap(8))
+  const footer = v_flex().w_full().flex_none().gap(0).pt(2).pb(0)
+    .when(!!recentBlock, el => el.child(recentBlock))
+    .when(!restOpen, el => el.child(restBlock));
+  return base.gap(2)
+    .child(floatBox(v_flex().w_full().flex_1().min_h(0).relative().px(8).pt(8 + macInset()).pb(1).gap(6))
       .child(brand(view, snap))
       .child(v_flex().w_full().flex_1().min_h(0).relative()
         .child(v_flex().id("tn-body").w_full().h_full().min_h(0).gap(8).pt(10).pb(14).overflow_y_scroll()
@@ -968,10 +971,9 @@ function full(base, view, snap, open, w) {
           .child(v_flex().w_full().flex_none().gap(4)
             .child(sectionLabel("JUST FINISHED", finished.length))
             .children(finished.map(r => compactAgentRow(r, "done", "done"))))
-          .child(div().w_full().flex_1().min_h(6))
-          .when(!!recentBlock, el => el.child(recentBlock))
-          .when(!restOpen, el => el.child(restBlock)))
+          .child(div().w_full().flex_1().min_h(6)))
         .child(feather(true)).child(feather(false)))
+      .child(footer)
     )
     .child(dock(view, usage, stats, null));
 }

@@ -1,5 +1,5 @@
 {
-  "version": "20270101-151959",
+  "version": "20270101-153526",
   "files": {
     "layouts/nightglass.json": "5516e6142447521c299cadbb8b098eb6b27cb85f98d636f35f7939653a22c8c0",
     "layouts/nightglass.svg": "22ead3a4e0d2048ba538d70133607b696a6fc014373d8e4d420fedab0657cc5a",
@@ -103,7 +103,7 @@
     "mods/nightglass/send.svg": "646b037a7617d2f9c677d98c66ecd58ef71d53938b33089bad73ca730a36a43f",
     "mods/nightglass/server.svg": "6c1cb1f23bc3e412c2672907926d7ce5b7952e8d3b32c91d212dd445702da9f5",
     "mods/nightglass/settings.svg": "624d32fbe7eb22912893c520cebddeb7f7e864e1f233001e79f7d4069b489222",
-    "mods/nightglass/sidebar.js": "79432490485fded90f7c4dacf02c5a896fe64b298ae06fdf7b650ee78614c6af",
+    "mods/nightglass/sidebar.js": "a48c1d69543aa98b14f51e83161e63a45f433b7b0450bb6342fd04fc3bbfe801",
     "mods/nightglass/split.svg": "c70c1b44631b37461de4a517bc1c7c1410c222e9617006361e2b379703171d14",
     "mods/nightglass/strip.js": "dfa884c1f76632e8b4837c8f8f91ca400fb3a7c62e2bbdd510e72bb55dd01821",
     "mods/nightglass/tbplace.js": "563f7bfd203f46032a6528095a13f72456937603926dd2a5ebe20091b4899a6e",
