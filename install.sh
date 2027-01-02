@@ -1,14 +1,20 @@
 #!/bin/sh
 # MyHerdr one-click installer (macOS / Linux):
-#   curl -fsSL https://raw.githubusercontent.com/rheatin/MyHerdr/main/install.sh | sh
+#   curl -fsSL https://github.com/rheatin/MyHerdr/releases/latest/download/install.sh | sh
 set -eu
 repo="rheatin/MyHerdr"
-url="https://github.com/$repo/archive/refs/heads/main.tar.gz"
+url="https://github.com/$repo/releases/latest/download/MyHerdr.tar.gz"
 home_dir="${HERDR_APP_HOME:-$HOME/.config/herdr-app}"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 curl -fsSL "$url" | tar -xz -C "$tmp"
-src="$tmp/MyHerdr-main"
+src="$tmp"
+if [ ! -d "$src/layouts" ]; then
+  for d in "$tmp"/*; do
+    if [ -d "$d/layouts" ]; then src="$d"; break; fi
+  done
+fi
+[ -d "$src/layouts" ] || { echo "Release archive has no layouts directory" >&2; exit 1; }
 backup="$home_dir/.myherdr-backup-$(date +%Y%m%d-%H%M%S)"
 for root in layouts themes mods; do
   [ -d "$src/$root" ] || continue

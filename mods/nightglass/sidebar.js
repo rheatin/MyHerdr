@@ -768,7 +768,7 @@ export function renderRecent() {
         .child(div().w_full().truncate().line_height("12px").text_size(9.5).text_color(C.dim).child(r.report || r.now || "")))
       .child(div().flex_none().px(5).rounded(4).bg(machineColor(r.machine)).font_family(MONO).text_size(9.5).font_medium().text_color(C.ink).child(r.short))));
 }
-// ---- popup: layout update available (fingerprint mismatch with the MyHerdr repo) ----
+// ---- popup: layout update available (fingerprint mismatch with the latest MyHerdr release) ----
 export function renderUpdate(view) {
   const u = shared("nightglass.update.pending") ?? {};
   const changes = u.changes ?? [];
@@ -784,7 +784,7 @@ export function renderUpdate(view) {
       .child(div().flex_1().min_w(0).truncate().text_size(12.5).font_semibold().text_color(C.fg).child("Layout update available"))
       .child(div().flex_none().px(6).py(2).rounded(5).bg(C.raised).font_family(MONO).text_size(9.5).text_color(C.muted).child(String(u.version ?? "new"))))
     .child(div().w_full().text_size(10.5).text_color(C.muted)
-      .child("GitHub 上的 MyHerdr 有更新，本地文件指纹不一致。一键更新 layout、themes 和 mods："))
+      .child("GitHub Release 上有新版本，本地指纹与发布版本不一致。一键更新 layout、themes 和 mods："))
     .child(v_flex().w_full().flex_1().min_h(0).gap(3).overflow_y_scroll()
       .children(changes.slice(0, 12).map(rel => h_flex().w_full().h(18).flex_none().gap(5).px(6).items_center().rounded(4).bg(C.well)
         .child(ico("file", 10, C.muted))

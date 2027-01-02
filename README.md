@@ -6,15 +6,15 @@ Nightglass panel layout for [Herdr](https://github.com/rheatin/herdr) — the wo
 
 ### Windows (PowerShell)
 ```powershell
-irm https://raw.githubusercontent.com/rheatin/MyHerdr/main/install.ps1 | iex
+irm https://github.com/rheatin/MyHerdr/releases/latest/download/install.ps1 | iex
 ```
 
 ### macOS / Linux
 ```sh
-curl -fsSL https://raw.githubusercontent.com/rheatin/MyHerdr/main/install.sh | sh
+curl -fsSL https://github.com/rheatin/MyHerdr/releases/latest/download/install.sh | sh
 ```
 
-The installer downloads the repo and copies `layouts/`, `themes/` and `mods/` into `~/.config/herdr-app` (honoring `HERDR_APP_HOME`), backing up any files it replaces. Then pick `nightglass` in Herdr: **Settings → Layout**, or run:
+The installer downloads the latest tagged GitHub Release and copies `layouts/`, `themes/` and `mods/` into `~/.config/herdr-app` (honoring `HERDR_APP_HOME`), backing up any files it replaces. Then pick `nightglass` in Herdr: **Settings → Layout**, or run:
 
 ```sh
 herdr-app do layout.switch --name nightglass
@@ -32,15 +32,31 @@ herdr-app do layout.switch --name nightglass
 - `mods/paste-menu/` — terminal right-click pastes the clipboard
 - `manifest.json` — version + SHA-256 fingerprint of every panel file
 
-## Auto update check (fingerprint heartbeat)
+## Releases and auto update
 
-Installed copies check `manifest.json` from this repo shortly after start and then every 5 minutes:
-- it hashes local panel files and compares them with the GitHub manifest;
-- when a file differs, a popup appears listing the changed files;
-- **Update now** downloads the latest archive from GitHub, installs `layouts/`, `themes/` and `mods/` in one click, and reloads Nightglass;
-- **Later** closes the popup for that manifest version.
+Clients only update to **GitHub Release tags**; `main` is for development and is never polled by installed copies.
 
-To publish an update: change files, run `python3 scripts/build_manifest.py`, commit and push.
+Installed copies check the latest release manifest (`releases/latest/download/manifest.json`) shortly after start and then every 5 minutes:
+- it hashes local panel files and compares them with the release manifest;
+- when a file differs, a popup appears listing the changed files and the release tag;
+- **Update now** downloads the release's pinned archives (`MyHerdr.zip` / `MyHerdr.tar.gz`), verifies every file's SHA-256 against that release's manifest, then installs `layouts/`, `themes/` and `mods/` and reloads Nightglass;
+- **Later** ignores that release tag; only a newer tag prompts again;
+- local edits on top of the already-installed release tag do not trigger nagging.
+
+### Publish a release
+
+```sh
+python3 scripts/build_manifest.py --version v2027.01.02-1
+git add -A
+git commit -m "Release v2027.01.02-1"
+git tag v2027.01.02-1
+git push origin main
+git push origin v2027.01.02-1
+```
+
+Pushing the `v*` tag runs `.github/workflows/release.yml`, which checks that `manifest.json` matches the tree and tag, builds `MyHerdr.zip` / `MyHerdr.tar.gz`, and creates the GitHub Release with `manifest.json` and the installers as assets.
+
+Local development does not need to match a release: run `python3 scripts/build_manifest.py` (or a dev version) only when preparing a release; never point clients at `main`.
 
 ## Notes
 

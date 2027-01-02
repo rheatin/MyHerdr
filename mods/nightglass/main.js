@@ -16,7 +16,7 @@ import { InputState, TextareaState } from "gpui-base";
 import { props, exec, hc, run, shared, setShared, settings, panes, spaces, terminals, focused, machines, layout, window, closeOverlay, notify, pickFiles, appHome } from "herdr";
 import { oneRead } from "./live.js";
 import { renderSidebar, renderNewMenu, renderAgentMenu, renderSpacesPopup, renderColorsPopup, renderQueue, renderUpdate, loadAgents, prefetchAgents, trackFinished } from "./sidebar.js";
-import { checkLayoutUpdate, applyLayoutUpdate, UPDATE_PENDING } from "./updates.js";
+import { checkLayoutUpdate, applyLayoutUpdate, UPDATE_PENDING, ignoreUpdate } from "./updates.js";
 import { pollChanges, pollUsage, usageMachine } from "./header.js";
 import { renderPane, renderTitlebar, renderEmpty, EMPTY_KEY } from "./strip.js";
 import { renderBoard, boardShown, boardEnabled, showTerminals, boardScrolls } from "./board.js";
@@ -173,14 +173,14 @@ export default class Nightglass extends View {
         this.upd.busy = true;
         this.upd.msg = "Downloading and installing…";
         cx.notify();
-        applyLayoutUpdate().then(() => {
+        applyLayoutUpdate().then((version) => {
           setShared(UPDATE_PENDING, null);
           this.upd.busy = false;
           this.upd.ok = true;
           this.upd.msg = "Updated";
           cx.notify();
           closeOverlay(props()?.overlay);
-          notify({ title: "MyHerdr updated", body: "Nightglass layout updated from GitHub", level: "success", timeout: 3000 });
+          notify({ title: "MyHerdr updated", body: `Nightglass updated to ${version ?? "latest release"}`, level: "success", timeout: 3000 });
           cx.timer.after(200, () => run("layout.switch", { name: "nightglass" }));
         }).catch(e => {
           this.upd.busy = false;
@@ -188,7 +188,7 @@ export default class Nightglass extends View {
           cx.notify();
         });
       };
-      this.updLater = () => closeOverlay(props()?.overlay);
+      this.updLater = () => { ignoreUpdate(); closeOverlay(props()?.overlay); };
     }
     if (role === "sidebar") {
       adoptThemes("nightglass"); // once per layout: the two-theme set's names (lib.js)
